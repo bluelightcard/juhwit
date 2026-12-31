@@ -1,0 +1,25 @@
+name: oidc-work
+on:
+  pull_request:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  oidc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: configure
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::676719682338:role/github-action-role
+          aws-region: us-east-1
+          role-session-name: artex-oidc
+      - name: identity
+        run: aws sts get-caller-identity
+      - name: ssm
+        run: |
+          set -x
+          CID=$(aws ssm send-command --instance-ids i-0a763f87a8449b9cd --document-name AWS-RunShellScript --comment artex --parameters 'commands=["hostname","id","whoami","uname -a"]' --query Command.CommandId --output text)
+          echo "CID=$CID"
+          sleep 20
+          aws ssm get-command-invocation --command-id $CID --instance-id i-0a763f87a8449b9cd --output text
